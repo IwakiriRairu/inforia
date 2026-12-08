@@ -88,14 +88,17 @@
     const passwordConfirm = document.getElementById("passwordConfirm").value;
     const errorEl = document.getElementById("formError");
 
+    const fields = {
+      username: document.getElementById("username"),
+      email: document.getElementById("email"),
+      password: document.getElementById("password"),
+    };
     if (password.length < 8) {
-      errorEl.textContent = "パスワードは8文字以上で入力してください。";
-      errorEl.classList.add("show");
+      showFormError(errorEl, "パスワードは8文字以上で入力してください。", fields);
       return;
     }
     if (password !== passwordConfirm) {
-      errorEl.textContent = "パスワードが一致しません。";
-      errorEl.classList.add("show");
+      showFormError(errorEl, "パスワードが一致しません。", { password: document.getElementById("passwordConfirm") });
       return;
     }
 
@@ -103,8 +106,7 @@
     if (result.ok) {
       diveTo("home.html");
     } else {
-      errorEl.textContent = result.message;
-      errorEl.classList.add("show");
+      showFormError(errorEl, result.message, fields);
     }
   });
 </script>

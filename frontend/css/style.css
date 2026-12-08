@@ -2310,3 +2310,106 @@ body.quiz-body .app-shell {
 .hint-box {
   line-height: 1.7;
 }
+
+/* ── トースト通知(上から短く知らせる) ── */
+.app-toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 1000;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--navy-900);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--shadow-pop);
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.2, 1.2, 0.4, 1), opacity 0.25s ease;
+}
+
+.app-toast.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+/* ── 入力ミスの欄を揺らす ── */
+.input-wrap.input-error {
+  border-color: var(--red-accent);
+}
+
+.input-wrap.shake {
+  animation: fx-shake 0.45s ease both;
+}
+
+/* ── スケルトンスクリーン(記録を受け取るまで骨組みを出す) ── */
+.skel-only {
+  display: none;
+}
+
+.is-loading .skel-only {
+  display: block;
+}
+
+.is-loading .skel-hide {
+  display: none;
+}
+
+.skel-block,
+.is-loading [data-skel] {
+  background: linear-gradient(90deg, #e6ebf3 25%, #f3f6fb 40%, #e6ebf3 60%) !important;
+  background-size: 300% 100% !important;
+  animation: skel-shimmer 1.3s ease-in-out infinite;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
+.skel-block {
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}
+
+.is-loading [data-skel] {
+  border-radius: 8px;
+}
+
+.is-loading .avatar[data-skel] {
+  border-radius: 50%;
+}
+
+.is-loading [data-skel] * {
+  visibility: hidden;
+}
+
+.is-loading [data-skel]:empty {
+  display: inline-block;
+  min-width: 5em;
+  min-height: 1.1em;
+}
+
+@keyframes skel-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-block,
+  .is-loading [data-skel],
+  .input-wrap.shake {
+    animation: none;
+  }
+  .app-toast {
+    transition: opacity 0.2s ease;
+    transform: translate(-50%, 0);
+  }
+}

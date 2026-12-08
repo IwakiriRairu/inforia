@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Inforia" />
 </head>
-<body>
+<body class="is-loading">
 <div class="app-shell">
 
   <header class="app-header">
@@ -24,32 +24,33 @@
     <div class="stats-grid">
       <div class="stat-tile">
         <div class="stat-label">レベル</div>
-        <div class="stat-value" id="statLevel">1</div>
+        <div class="stat-value" id="statLevel" data-skel>1</div>
       </div>
       <div class="stat-tile">
         <div class="stat-label">累計XP</div>
-        <div class="stat-value" id="statXp">0<span class="unit">XP</span></div>
+        <div class="stat-value" id="statXp" data-skel>0<span class="unit">XP</span></div>
       </div>
       <div class="stat-tile">
         <div class="stat-label">連続学習日数</div>
-        <div class="stat-value" id="statStreak">0<span class="unit">日</span></div>
+        <div class="stat-value" id="statStreak" data-skel>0<span class="unit">日</span></div>
       </div>
       <div class="stat-tile">
         <div class="stat-label">正答率</div>
-        <div class="stat-value" id="statAccuracy">0<span class="unit">%</span></div>
+        <div class="stat-value" id="statAccuracy" data-skel>0<span class="unit">%</span></div>
       </div>
       <div class="stat-tile">
         <div class="stat-label">解答した問題数</div>
-        <div class="stat-value" id="statAnswered">0<span class="unit">問</span></div>
+        <div class="stat-value" id="statAnswered" data-skel>0<span class="unit">問</span></div>
       </div>
       <div class="stat-tile">
         <div class="stat-label">正解した問題数</div>
-        <div class="stat-value" id="statCorrect">0<span class="unit">問</span></div>
+        <div class="stat-value" id="statCorrect" data-skel>0<span class="unit">問</span></div>
       </div>
     </div>
 
     <div class="section-title">ジャンル別 得意・苦手分析</div>
-    <div class="card" id="analysisSummaryCard"></div>
+    <div class="card skel-hide" id="analysisSummaryCard"></div>
+    <div class="skel-only"><div class="skel-block" style="height:84px;"></div><div class="skel-block" style="height:64px;"></div><div class="skel-block" style="height:64px;"></div><div class="skel-block" style="height:64px;"></div><div class="skel-block" style="height:64px;"></div></div>
     <div id="genreAnalysisList"></div>
 
     <div class="section-title">バッジコレクション</div>

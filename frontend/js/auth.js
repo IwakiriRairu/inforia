@@ -124,3 +124,59 @@ function requireAuth() {
     }
   });
 }
+
+/* ── 画面の小さな動き:トースト通知・入力欄のシェイク ── */
+
+/** 上から短く知らせる通知。afterReload なら、再読み込みのあとに出す */
+function showToast(message, { afterReload = false } = {}) {
+  if (afterReload) {
+    sessionStorage.setItem("inforia_toast", message);
+    return;
+  }
+  let el = document.getElementById("appToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "appToast";
+    el.className = "app-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  if (!el.classList.contains("show")) {
+    getComputedStyle(el).opacity; // 隠れた位置を確定させてから、下りてくる動きを始める
+    setTimeout(() => el.classList.add("show"), 20);
+  }
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const pending = sessionStorage.getItem("inforia_toast");
+  if (pending) {
+    sessionStorage.removeItem("inforia_toast");
+    setTimeout(() => showToast(pending), 250);
+  }
+});
+
+/** 入力欄を左右に揺らし、直すまで赤い枠にする */
+function shakeFields(...inputs) {
+  inputs.filter(Boolean).forEach((input) => {
+    const wrap = input.closest(".input-wrap") || input;
+    wrap.classList.remove("shake");
+    void wrap.offsetWidth;
+    wrap.classList.add("shake", "input-error");
+    input.addEventListener("input", () => wrap.classList.remove("input-error"), { once: true });
+  });
+}
+
+/** エラー文を出し、文の中身から当てはまる入力欄を揺らす。fields = { username, email, password } */
+function showFormError(errorEl, message, fields = {}) {
+  errorEl.textContent = message;
+  errorEl.classList.add("show");
+  const targets = [];
+  if (message.includes("ユーザー名")) targets.push(fields.username);
+  if (message.includes("メール")) targets.push(fields.email);
+  if (message.includes("パスワード")) targets.push(fields.password);
+  shakeFields(...targets);
+}

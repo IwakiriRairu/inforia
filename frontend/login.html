@@ -72,8 +72,10 @@
     if (result.ok) {
       diveTo("home.html");
     } else {
-      errorEl.textContent = result.message;
-      errorEl.classList.add("show");
+      showFormError(errorEl, result.message, {
+        email: document.getElementById("email"),
+        password: document.getElementById("password"),
+      });
     }
   });
 </script>

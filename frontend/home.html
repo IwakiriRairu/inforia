@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Inforia" />
 </head>
-<body>
+<body class="is-loading">
 <div class="app-shell">
 
   <header class="app-header">
@@ -22,17 +22,17 @@
 
   <div style="padding: 0 20px;">
     <div class="profile-row">
-      <div class="avatar" id="avatarLevel">Lv.1</div>
+      <div class="avatar" id="avatarLevel" data-skel>Lv.1</div>
       <div class="profile-info">
-        <div class="level" id="levelLabel">レベル 1</div>
-        <div class="xp-bar-track">
+        <div class="level" id="levelLabel" data-skel>レベル 1</div>
+        <div class="xp-bar-track" data-skel>
           <div class="xp-bar-fill" id="xpBarFill" style="width: 0%;"></div>
         </div>
-        <div class="xp-label" id="xpLabel">0 / 100 XP</div>
+        <div class="xp-label" id="xpLabel" data-skel>0 / 100 XP</div>
       </div>
     </div>
 
-    <div class="streak-banner">
+    <div class="streak-banner" data-skel>
       <span class="icon flame-icon" id="flameIcon"></span>
       <span id="streakLabel">0日連続学習中</span>
     </div>
@@ -40,8 +40,10 @@
 
   <main class="app-main">
     <div id="reviewCard"></div>
+    <div class="skel-only"><div class="skel-block" style="height:96px;"></div></div>
     <div class="section-title">学習ジャンル</div>
     <div id="unitList"></div>
+    <div class="skel-only"><div class="skel-block" style="height:78px;"></div><div class="skel-block" style="height:78px;"></div><div class="skel-block" style="height:78px;"></div><div class="skel-block" style="height:78px;"></div></div>
   </main>
 
   <nav class="bottom-nav" id="bottomNav"></nav>

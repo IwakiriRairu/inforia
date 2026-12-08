@@ -465,6 +465,15 @@ function replaceProgress(state) {
 /** ページを開いたときに呼ぶ。サーバーの記録で控えを置き換えて、state を返す。
  * 通信できないときは、控えのまま進める(最大 timeoutMs 待つ) */
 async function syncState(timeoutMs = 4000) {
+  try {
+    return await fetchState(timeoutMs);
+  } finally {
+    // 受け取ったら骨組み(スケルトン)を外す。描画は同じ流れの中で続くので、空の画面は見えない
+    document.body.classList.remove("is-loading");
+  }
+}
+
+async function fetchState(timeoutMs) {
   if (typeof api !== "function" || !currentUserEmail()) return loadState();
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
   const work = (async () => {

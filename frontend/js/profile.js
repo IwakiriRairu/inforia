@@ -84,19 +84,22 @@ requireAuth();
     const errorEl = document.getElementById("accountFormError");
     errorEl.classList.remove("show");
 
+    const accFields = {
+      username: document.getElementById("accountUsername"),
+      email: document.getElementById("accountEmail"),
+      password: document.getElementById("accountPassword"),
+    };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-      errorEl.textContent = "メールアドレスの形式が正しくありません。";
-      errorEl.classList.add("show");
+      showFormError(errorEl, "メールアドレスの形式が正しくありません。", accFields);
       return;
     }
 
     const result = await updateAccount(username, newEmail, password);
     if (result.ok) {
-      alert("アカウント情報を変更しました。");
+      showToast("アカウント情報を変更しました。", { afterReload: true });
       location.reload();
     } else {
-      errorEl.textContent = result.message;
-      errorEl.classList.add("show");
+      showFormError(errorEl, result.message, accFields);
     }
   });
 
@@ -121,26 +124,25 @@ requireAuth();
     const errorEl = document.getElementById("passwordFormError");
     errorEl.classList.remove("show");
 
+    const newPwEl = document.getElementById("newPassword");
+    const confirmEl = document.getElementById("newPasswordConfirm");
     if (next.length < 8) {
-      errorEl.textContent = "新しいパスワードは8文字以上で入力してください。";
-      errorEl.classList.add("show");
+      showFormError(errorEl, "新しいパスワードは8文字以上で入力してください。", { password: newPwEl });
       return;
     }
     if (next !== confirm) {
-      errorEl.textContent = "新しいパスワードが一致しません。";
-      errorEl.classList.add("show");
+      showFormError(errorEl, "新しいパスワードが一致しません。", { password: confirmEl });
       return;
     }
 
     const result = await changePassword(current, next);
     if (result.ok) {
-      alert("パスワードを変更しました。");
+      showToast("パスワードを変更しました。");
       document.getElementById("passwordForm").reset();
       passwordCard.style.display = "none";
       passwordFormToggle.textContent = "変更する";
     } else {
-      errorEl.textContent = result.message;
-      errorEl.classList.add("show");
+      showFormError(errorEl, result.message, { password: document.getElementById("currentPassword") });
     }
   });
 
