@@ -15,7 +15,13 @@ requireAuth();
   const showFigure = params.get("figure") !== "off";
   const genreId = params.get("genre") || GENRES[0].id;
   let genre = GENRES.find((g) => g.id === genreId) || GENRES[0];
-  const questions = isReview ? getReviewQuestions(state) : getSessionQuestions(genreId, QUESTIONS_PER_SESSION);
+  // ?ids=a,b,c で、指定した問題だけを出す(ヒントや図の確認用)
+  const idsParam = params.get("ids");
+  const questions = idsParam
+    ? idsParam.split(",").map(getQuestionById).filter(Boolean)
+    : isReview
+    ? getReviewQuestions(state)
+    : getSessionQuestions(genreId, QUESTIONS_PER_SESSION);
   if (questions.length === 0) {
     window.location.href = "home.html";
     return;
@@ -103,9 +109,9 @@ requireAuth();
   });
 
   el.hintBtn.addEventListener("click", () => {
-    el.hintBox.innerHTML = `<span class="icon" style="margin-right:4px;">${ICONS.bulb}</span>${
-      HINTS_BY_GENRE[genre.id] || "落ち着いてもう一度問題文を読んでみよう。"
-    }`;
+    const own = typeof questionHint === "function" ? questionHint(questions[index]) : null;
+    const text = own || HINTS_BY_GENRE[genre.id] || "落ち着いてもう一度問題文を読んでみよう。";
+    el.hintBox.innerHTML = `<div class="hint-head"><span class="icon">${ICONS.bulb}</span>考えるヒント</div><div>${escapeHtml(text)}</div>`;
     el.hintBox.classList.add("show");
   });
 

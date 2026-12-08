@@ -2296,3 +2296,17 @@ body.quiz-body .app-shell {
     animation: none;
   }
 }
+
+/* 考えるヒント */
+.hint-box .hint-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--blue-500);
+  margin-bottom: 4px;
+}
+.hint-box {
+  line-height: 1.7;
+}

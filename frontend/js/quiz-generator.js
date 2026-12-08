@@ -62,6 +62,7 @@ function buildBasicQuestion(genreId, termIndex, direction) {
     choiceNotes,
     distractorTerm,
     term,
+    direction,
     image: TERM_DIAGRAMS[term] || null,
   };
 }
