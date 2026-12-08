@@ -2,8 +2,8 @@
 
 requireAuth();
 
-(function () {
-  const state = loadState();
+(async function () {
+  const state = await syncState();
 
   renderBottomNav("home");
   document.getElementById("flameIcon").innerHTML = ICONS.flame;

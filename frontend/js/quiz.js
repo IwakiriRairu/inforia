@@ -6,9 +6,10 @@
 
 requireAuth();
 
-(function () {
+(async function () {
   const params = new URLSearchParams(window.location.search);
-  let state = loadState();
+  let state = await syncState();
+  const sessionId = newId(); // このセッションの回答をサーバーでまとめるためのID
   const isReview = params.get("mode") === "review";
   // ?figure=off で説明図を出さない(図あり/図なしの比較条件を試すためのスイッチ)
   const showFigure = params.get("figure") !== "off";
@@ -196,7 +197,12 @@ requireAuth();
       else if (i === selectedChoice) item.classList.add("incorrect");
     });
 
-    const rec = recordAnswer(state, q.genreId || genre.id, q.id, isCorrect, q.type);
+    const rec = recordAnswer(state, q.genreId || genre.id, q.id, isCorrect, q.type, {
+      selectedChoice,
+      sessionId,
+      mode: isReview ? "review" : "genre",
+      sessionGenreId: isReview ? null : genreId,
+    });
     const newlyUnlocked = rec.newlyUnlocked;
     sessionResults.push(isCorrect);
     sessionLog.push({ q, selected: selectedChoice, isCorrect });
@@ -331,7 +337,11 @@ requireAuth();
 
   function finishSession() {
     const total = questions.length;
-    const newlyUnlocked = recordSessionComplete(state, sessionCorrect, total);
+    const newlyUnlocked = recordSessionComplete(state, sessionCorrect, total, {
+      sessionId,
+      mode: isReview ? "review" : "genre",
+      genreId: isReview ? null : genreId,
+    });
     const nextDate = nextReviewDate(state);
     const rate = total ? Math.round((sessionCorrect / total) * 100) : 0;
 

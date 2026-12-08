@@ -1,9 +1,14 @@
-/* Inforia — 学習状態の管理(localStorage)
- * 本番ではNeon(PostgreSQL)にユーザーの学習記録として保存する想定。
- * 今はフロントエンド単体で動作確認するため localStorage に保持する。
+/* Inforia — 学習状態の管理
+ * 正解の判定・XP・復習日の計算は画面側で行い、結果をサーバー(Neon)に保存する。
+ * localStorage は、画面をすぐ出すための控えと、送れなかった分の待ち行列として使う。
+ *   - ページを開いたとき: syncState() でサーバーの記録を読み、控えを置き換える
+ *     (送れていない分があるときは、先にそれを送る。この端末の記録のほうが新しいため)
+ *   - 回答・セッション終了のとき: 控えを更新し、変わった分をサーバーへ送る
  */
 
 const STORAGE_KEY = "inforia_state_v1";
+const PENDING_KEY = "inforia_pending_v1";
+const CONFIG_KEY = "inforia_config_v1";
 
 /* ── XP・レベルの定義 ──
  * 出題タイプごとに正解時のXPを変える(応用問題ほど高得点)。
@@ -11,7 +16,7 @@ const STORAGE_KEY = "inforia_state_v1";
  * 必要量が増えていく(RPGでよくあるカーブ)。
  *   Lv.1→2: 100XP / Lv.2→3: 120XP / Lv.3→4: 140XP …
  */
-const XP_BY_TYPE = {
+const XP_BY_TYPE = {  // 値はサーバーの設定表(app_config)で上書きされる
   basic: 10, // 用語の一問一答
   coding: 15, // コーディング(コード選択式)問題
   applied: 25, // 共通テスト対策の応用問題
@@ -151,10 +156,29 @@ function unlockBadge(state, id, newlyUnlocked) {
  * 最終確認で誤答 → 習得を解除して翌日。同じ日の2回目以降の回答は復習日の判定に使わない。
  * 「習得」は問題単位の目安で、概念の理解そのものではない。
  */
-const REVIEW_AFTER_WRONG = 1;
-const REVIEW_AFTER_CORRECT = 3;
-const REVIEW_FINAL_CHECK = 7;
-const REVIEW_DAILY_LIMIT = 10;
+// 初期値。サーバーの設定表(app_config)の値で上書きする(applyConfig)
+let REVIEW_AFTER_WRONG = 1;
+let REVIEW_AFTER_CORRECT = 3;
+let REVIEW_FINAL_CHECK = 7;
+let REVIEW_DAILY_LIMIT = 10;
+
+function applyConfig(cfg) {
+  if (!cfg) return;
+  const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
+  REVIEW_AFTER_WRONG = num(cfg.reviewAfterWrong, REVIEW_AFTER_WRONG);
+  REVIEW_AFTER_CORRECT = num(cfg.reviewAfterCorrect, REVIEW_AFTER_CORRECT);
+  REVIEW_FINAL_CHECK = num(cfg.reviewFinalCheck, REVIEW_FINAL_CHECK);
+  REVIEW_DAILY_LIMIT = num(cfg.reviewDailyLimit, REVIEW_DAILY_LIMIT);
+  if (cfg.xpByType) {
+    for (const k of Object.keys(XP_BY_TYPE)) XP_BY_TYPE[k] = num(cfg.xpByType[k], XP_BY_TYPE[k]);
+  }
+}
+
+try {
+  applyConfig(JSON.parse(localStorage.getItem(CONFIG_KEY)));
+} catch (e) {
+  /* 控えがなければ初期値のまま */
+}
 
 function isMastered(state, qid) {
   const r = state.review[qid];
@@ -219,8 +243,9 @@ function updateReview(state, genreId, qid, isCorrect) {
   return { counted: true, text: `${REVIEW_AFTER_CORRECT}日後(${shortDate(r.due)})に、復習として出ます。` };
 }
 
-/** 1問の解答を記録する(正解時はXP・進捗・バッジも更新)。{ newlyUnlocked, xpAward, review } を返す */
-function recordAnswer(state, genreId, qid, isCorrect, questionType) {
+/** 1問の解答を記録する(正解時はXP・進捗・バッジも更新)。{ newlyUnlocked, xpAward, review } を返す
+ * meta: { selectedChoice, sessionId, mode, sessionGenreId }(サーバーの回答記録に使う) */
+function recordAnswer(state, genreId, qid, isCorrect, questionType, meta = {}) {
   const beforeLevel = levelFromXp(state.xp);
   const newlyUnlocked = [];
 
@@ -257,11 +282,29 @@ function recordAnswer(state, genreId, qid, isCorrect, questionType) {
   if (state.streak >= 7) unlockBadge(state, "streak-7", newlyUnlocked);
 
   saveState(state);
+  queueSync({
+    reviewIds: [qid],
+    answers: [
+      {
+        id: newId(),
+        sessionId: meta.sessionId || null,
+        mode: meta.mode || "genre",
+        sessionGenreId: meta.sessionGenreId || null,
+        questionId: qid,
+        genreId,
+        questionType: questionType || "basic",
+        selectedChoice: meta.selectedChoice ?? 0,
+        isCorrect,
+        xpAwarded: awarded,
+        answerDate: todayStr(),
+      },
+    ],
+  });
   return { newlyUnlocked, xpAward: awarded, review };
 }
 
-/** セッション(10問)完了時に呼ぶ。獲得バッジ一覧を返す */
-function recordSessionComplete(state, correctCount, totalCount) {
+/** セッション(10問)完了時に呼ぶ。獲得バッジ一覧を返す。meta: { sessionId, mode, genreId } */
+function recordSessionComplete(state, correctCount, totalCount, meta = {}) {
   const newlyUnlocked = [];
   state.sessionsCompleted += 1;
   unlockBadge(state, "session-clear", newlyUnlocked);
@@ -269,6 +312,11 @@ function recordSessionComplete(state, correctCount, totalCount) {
     unlockBadge(state, "perfect", newlyUnlocked);
   }
   saveState(state);
+  queueSync({
+    sessions: meta.sessionId
+      ? [{ id: meta.sessionId, mode: meta.mode || "genre", genreId: meta.genreId || null, correctCount, totalCount }]
+      : [],
+  });
   return newlyUnlocked;
 }
 
@@ -323,4 +371,114 @@ function seedDemoState() {
   };
   st.review = items;
   return st;
+}
+
+/* ── サーバーとの同期 ───────────────────────────── */
+
+function newId() {
+  if (window.crypto?.randomUUID) return crypto.randomUUID();
+  const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0"));
+  h[6] = "4" + h[6][1];
+  h[8] = ((parseInt(h[8], 16) & 0x3f) | 0x80).toString(16);
+  const x = h.join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+function emptyPending() {
+  return { seq: 0, replace: false, reviewIds: [], answers: [], sessions: [] };
+}
+
+function loadPending() {
+  try {
+    return { ...emptyPending(), ...JSON.parse(localStorage.getItem(PENDING_KEY)) };
+  } catch (e) {
+    return emptyPending();
+  }
+}
+
+function savePending(p) {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(p));
+}
+
+function hasPending(p) {
+  return p.seq > 0;
+}
+
+/** 送る分を待ち行列に足して、送信を始める。送れなくても、次に開いたときに送り直す */
+function queueSync({ reviewIds = [], answers = [], sessions = [], replace = false } = {}) {
+  const p = loadPending();
+  p.seq += 1;
+  p.replace = p.replace || replace;
+  p.reviewIds = [...new Set([...p.reviewIds, ...reviewIds])];
+  p.answers.push(...answers);
+  p.sessions.push(...sessions);
+  savePending(p);
+  return flushSync();
+}
+
+let syncChain = Promise.resolve(true);
+
+/** 待ち行列をサーバーへ送る(重ならないよう、順番に)。送れたら true */
+function flushSync() {
+  syncChain = syncChain.then(sendPending, sendPending);
+  return syncChain;
+}
+
+async function sendPending() {
+  // 送っている間に増えた分があれば、続けて送る(最大10回)
+  for (let round = 0; round < 10; round++) {
+    const p = loadPending();
+    if (!hasPending(p)) return true;
+    if (typeof api !== "function" || !currentUserEmail()) return false;
+    const st = loadState();
+    const ids = p.replace ? Object.keys(st.review) : p.reviewIds;
+    const review = {};
+    ids.forEach((id) => {
+      if (st.review[id]) review[id] = st.review[id];
+    });
+    const answers = p.answers.slice(0, 200);
+    const sessions = p.sessions.slice(0, 50);
+    const { review: _omit, ...progress } = st;
+    const r = await api("PUT", "/api/state", { state: progress, review, replaceReview: p.replace, answers, sessions });
+    if (!r.ok) return false;
+
+    const now = loadPending();
+    if (now.seq === p.seq && now.answers.length === answers.length && now.sessions.length === sessions.length) {
+      localStorage.removeItem(PENDING_KEY);
+      return true;
+    }
+    now.answers = now.answers.slice(answers.length);
+    now.sessions = now.sessions.slice(sessions.length);
+    if (p.replace) now.replace = false;
+    if (now.seq === p.seq) now.reviewIds = [];
+    savePending(now);
+  }
+  return true;
+}
+
+/** 学習記録をまるごと置き換える(マイページのデモ操作・記録の消去) */
+function replaceProgress(state) {
+  saveState(state);
+  return queueSync({ replace: true });
+}
+
+/** ページを開いたときに呼ぶ。サーバーの記録で控えを置き換えて、state を返す。
+ * 通信できないときは、控えのまま進める(最大 timeoutMs 待つ) */
+async function syncState(timeoutMs = 4000) {
+  if (typeof api !== "function" || !currentUserEmail()) return loadState();
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const work = (async () => {
+    if (hasPending(loadPending())) {
+      await flushSync();
+      return; // この端末の記録のほうが新しいので、読み込まない
+    }
+    const r = await api("GET", "/api/state");
+    if (r.ok && r.state && !hasPending(loadPending())) {
+      applyConfig(r.config);
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(r.config || {}));
+      saveState({ ...defaultState(), ...r.state, review: r.state.review || {} });
+    }
+  })();
+  await Promise.race([work.catch(() => {}), timeout]);
+  return loadState();
 }

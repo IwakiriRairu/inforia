@@ -2,10 +2,10 @@
 
 requireAuth();
 
-(function () {
+(async function () {
   renderBottomNav("profile");
 
-  const state = loadState();
+  const state = await syncState();
   const email = currentUserEmail();
   const { level } = xpProgressInLevel(state.xp);
 
@@ -42,9 +42,9 @@ requireAuth();
     demoDate.textContent = `${todayStr()}${off ? `(今日から+${off}日)` : "(今日)"}`;
   };
   renderDemoDate();
-  document.getElementById("demoSeedBtn").addEventListener("click", () => {
+  document.getElementById("demoSeedBtn").addEventListener("click", async () => {
     if (!confirm("現在の学習記録を、デモ用の例に置き換えます。よろしいですか?")) return;
-    saveState(seedDemoState());
+    await replaceProgress(seedDemoState());
     location.reload();
   });
   document.getElementById("demoNextDayBtn").addEventListener("click", () => {
@@ -55,9 +55,9 @@ requireAuth();
     setDevOffsetDays(0);
     location.reload();
   });
-  document.getElementById("demoClearBtn").addEventListener("click", () => {
+  document.getElementById("demoClearBtn").addEventListener("click", async () => {
     if (!confirm("学習記録(XP・復習・バッジなど)をすべて消します。よろしいですか?")) return;
-    saveState(defaultState());
+    await replaceProgress(defaultState());
     location.reload();
   });
 

@@ -2,10 +2,10 @@
 
 requireAuth();
 
-(function () {
+(async function () {
   renderBottomNav("ranking");
 
-  const state = loadState();
+  const state = await syncState();
   const myName = currentUserName();
   const { level } = xpProgressInLevel(state.xp);
 

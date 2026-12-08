@@ -26,6 +26,11 @@ function clearCache() {
   localStorage.removeItem(SESSION_KEY);
 }
 
+/** 学習記録の控え(state.js)を消す。別のユーザーの記録が混ざらないように、ログイン・登録・ログアウトで呼ぶ */
+function clearProgressCache() {
+  ["inforia_state_v1", "inforia_pending_v1"].forEach((k) => localStorage.removeItem(k));
+}
+
 function currentUserEmail() {
   return readCache()?.email || null;
 }
@@ -67,18 +72,27 @@ async function api(method, path, body) {
 
 async function registerUser(username, email, password) {
   const r = await api("POST", "/api/register", { username, email, password });
-  if (r.ok) writeCache(r.user);
+  if (r.ok) {
+    clearProgressCache();
+    writeCache(r.user);
+  }
   return r;
 }
 
 async function loginUser(email, password) {
   const r = await api("POST", "/api/login", { email, password });
-  if (r.ok) writeCache(r.user);
+  if (r.ok) {
+    clearProgressCache();
+    writeCache(r.user);
+  }
   return r;
 }
 
 async function logout() {
+  // まだ送れていない学習記録があれば、先に送る
+  if (typeof flushSync === "function") await flushSync();
   await api("POST", "/api/logout");
+  clearProgressCache();
   clearCache();
   window.location.href = "login.html";
 }

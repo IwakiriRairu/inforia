@@ -4,8 +4,8 @@ requireAuth();
 
 const MIN_ANSWERS_FOR_TAG = 5;
 
-(function () {
-  const state = loadState();
+(async function () {
+  const state = await syncState();
   renderBottomNav("records");
 
   const { level } = xpProgressInLevel(state.xp);
